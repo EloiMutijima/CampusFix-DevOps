@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: campusfix-frontend
+  namespace: campusfix
+spec:
+  selector:
+    app: campusfix-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+  type: NodePort

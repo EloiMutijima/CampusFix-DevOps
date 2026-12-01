@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: campusfix-backend
+  namespace: campusfix
+spec:
+  selector:
+    app: campusfix-backend
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+  type: ClusterIP
