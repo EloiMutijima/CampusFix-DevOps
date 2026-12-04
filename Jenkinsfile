@@ -3,9 +3,9 @@ pipeline {
 
     environment {
         DOCKERHUB_USERNAME = 'mutijimaeloi'
-        IMAGE_TAG = '6'
-        BACKEND_IMAGE = 'mutijimaeloi/campusfix-backend:6'
-        FRONTEND_IMAGE = 'mutijimaeloi/campusfix-frontend:6'
+        IMAGE_TAG = '7'
+        BACKEND_IMAGE = 'mutijimaeloi/campusfix-backend:7'
+        FRONTEND_IMAGE = 'mutijimaeloi/campusfix-frontend:7'
     }
 
     stages {
