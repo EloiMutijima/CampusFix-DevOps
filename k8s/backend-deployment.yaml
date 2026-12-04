@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: YOUR_DOCKERHUB_USERNAME/campusfix-backend:6
+          image: mutijimaeloi/campusfix-backend:6
           imagePullPolicy: Always
           ports:
             - containerPort: 5000

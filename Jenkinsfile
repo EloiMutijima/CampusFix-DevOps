@@ -1,16 +1,11 @@
 pipeline {
     agent any
 
-    parameters {
-        string(name: 'DOCKERHUB_USERNAME', defaultValue: 'YOUR_DOCKERHUB_USERNAME', description: 'Your Docker Hub username')
-        string(name: 'IMAGE_TAG', defaultValue: '6', description: 'Docker image tag/version')
-    }
-
     environment {
-        BACKEND_IMAGE = "${params.DOCKERHUB_USERNAME}/campusfix-backend:${params.IMAGE_TAG}"
-        FRONTEND_IMAGE = "${params.DOCKERHUB_USERNAME}/campusfix-frontend:${params.IMAGE_TAG}"
-        DOCKERHUB_CREDENTIALS = 'dockerhub-credentials'
-        KUBECONFIG_CREDENTIALS = 'kubeconfig'
+        DOCKERHUB_USERNAME = 'mutijimaeloi'
+        IMAGE_TAG = '6'
+        BACKEND_IMAGE = 'mutijimaeloi/campusfix-backend:6'
+        FRONTEND_IMAGE = 'mutijimaeloi/campusfix-frontend:6'
     }
 
     stages {
@@ -20,7 +15,7 @@ pipeline {
             }
         }
 
-        stage('Install and Test Backend') {
+        stage('Test Backend') {
             steps {
                 dir('backend') {
                     sh 'npm install'
@@ -29,7 +24,7 @@ pipeline {
             }
         }
 
-        stage('Install and Build Frontend') {
+        stage('Build Frontend') {
             steps {
                 dir('frontend') {
                     sh 'npm install'
@@ -47,7 +42,11 @@ pipeline {
 
         stage('Push Images to Docker Hub') {
             steps {
-                withCredentials([usernamePassword(credentialsId: "${DOCKERHUB_CREDENTIALS}", usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
                     sh '''
                         echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
                         docker push "$BACKEND_IMAGE"
@@ -60,15 +59,25 @@ pipeline {
 
         stage('Deploy to Kubernetes') {
             steps {
-                withCredentials([file(credentialsId: "${KUBECONFIG_CREDENTIALS}", variable: 'KUBECONFIG_FILE')]) {
+                withCredentials([file(
+                    credentialsId: 'kubeconfig',
+                    variable: 'KUBECONFIG_FILE'
+                )]) {
                     sh '''
                         export KUBECONFIG="$KUBECONFIG_FILE"
+
                         kubectl apply -f k8s/namespace.yaml
-                        kubectl set image deployment/campusfix-backend backend="$BACKEND_IMAGE" -n campusfix --local=false || true
                         kubectl apply -f k8s/backend-deployment.yaml
                         kubectl apply -f k8s/backend-service.yaml
                         kubectl apply -f k8s/frontend-deployment.yaml
                         kubectl apply -f k8s/frontend-service.yaml
+
+                        kubectl set image deployment/campusfix-backend backend="$BACKEND_IMAGE" -n campusfix
+                        kubectl set image deployment/campusfix-frontend frontend="$FRONTEND_IMAGE" -n campusfix
+
+                        kubectl rollout restart deployment/campusfix-backend -n campusfix
+                        kubectl rollout restart deployment/campusfix-frontend -n campusfix
+
                         kubectl rollout status deployment/campusfix-backend -n campusfix --timeout=180s
                         kubectl rollout status deployment/campusfix-frontend -n campusfix --timeout=180s
                     '''
@@ -78,14 +87,11 @@ pipeline {
     }
 
     post {
-        always {
-            sh 'docker image prune -f || true'
-        }
         success {
-            echo 'CampusFix pipeline completed successfully.'
+            echo 'CampusFix CI/CD pipeline completed successfully!'
         }
         failure {
-            echo 'CampusFix pipeline failed. Check the stage logs above.'
+            echo 'CampusFix pipeline failed. Check the console output.'
         }
     }
 }
